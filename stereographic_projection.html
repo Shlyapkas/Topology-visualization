@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Стереографічна проєкція: S² \ {N} ≅ ℝ²</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX for Mathematical Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#141e33',
+                            900: '#0f172a',
+                            950: '#080d1a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #080d1a;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        
+        /* Custom sleek scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.7);
+        }
+
+        /* Glassmorphism panel */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(51, 65, 85, 0.9);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0f172a;
+            margin-top: -5px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #7dd3fc;
+        }
+
+        .katex {
+            font-size: 1.03em;
+        }
+        .katex-display {
+            margin: 0.65em 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            outline: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Header -->
+    <header class="glass-panel sticky top-0 z-30 border-b border-slate-800/80 px-4 sm:px-6 py-3">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <circle cx="12" cy="10" r="6" />
+                        <path stroke-linecap="round" d="M12 4L4 20h16L12 4z" stroke-opacity="0.7"/>
+                        <circle cx="12" cy="4" r="1.5" fill="#fb7185" stroke="none"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                            Стереографічна проєкція
+                        </h1>
+                        <span class="px-2.5 py-0.5 text-xs font-mono font-medium rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            S² \ {N} ≅ ℝ²
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">
+                        Інтерактивна 3D-візуалізація та доведення гомеоморфізму
+                    </p>
+                </div>
+            </div>
+
+            <!-- Quick Camera Presets & Reset -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <span class="text-xs text-slate-400 mr-1 hidden md:inline">Ракурс камери:</span>
+                <button onclick="setCameraView('3d')" id="cam-3d" class="cam-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 transition hover:bg-sky-500/30">
+                    3D Огляд
+                </button>
+                <button onclick="setCameraView('side')" id="cam-side" class="cam-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700/70 transition hover:bg-slate-700">
+                    Переріз (Збоку)
+                </button>
+                <button onclick="setCameraView('top')" id="cam-top" class="cam-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700/70 transition hover:bg-slate-700">
+                    Зверху (Площина ℝ²)
+                </button>
+                <button onclick="toggleInfoModal()" class="ml-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 transition" title="Довідка та керування">
+                    ? Довідка
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace: Split 3D Viewport & Interactive Proof -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        
+        <!-- Left Column: Interactive 3D Canvas & Controls (7 cols on lg) -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+            
+            <!-- 3D Canvas Card -->
+            <div class="glass-panel rounded-2xl overflow-hidden relative flex flex-col shadow-2xl shadow-black/40 border border-slate-800/90" style="min-height: 440px; height: 56vh;">
+                
+                <!-- Floating Legend Overlay (Top Left) -->
+                <div class="absolute top-3 left-3 z-10 glass-panel rounded-xl p-2.5 sm:p-3 text-xs space-y-1.5 pointer-events-none max-w-[230px]">
+                    <div class="font-semibold text-slate-200 pb-1 border-b border-slate-700/70">Елементи простору</div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+                        <span class="text-slate-300">Полюс <span class="font-mono text-rose-300">N(0, 0, 1)</span> (виколото)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+                        <span class="text-slate-300">Точка <span class="font-mono text-sky-300">P ∈ S² \ {N}</span></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+                        <span class="text-slate-300">Образ <span class="font-mono text-amber-300">P' = f(P) ∈ ℝ²</span></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-0.5 bg-emerald-400"></span>
+                        <span class="text-slate-300">Промінь проєктування <span class="font-mono text-emerald-300">NP'</span></span>
+                    </div>
+                </div>
+
+                <!-- Floating Live Coordinates HUD (Top Right) -->
+                <div class="absolute top-3 right-3 z-10 glass-panel rounded-xl p-2.5 sm:p-3 text-xs font-mono space-y-1.5 min-w-[195px]">
+                    <div class="text-[11px] font-sans font-semibold uppercase tracking-wider text-slate-400">Координати в реальному часі</div>
+                    <div class="bg-slate-900/80 rounded-lg px-2.5 py-1.5 border border-sky-500/20">
+                        <div class="text-sky-400 text-[11px]">Сфера S² (x, y, z):</div>
+                        <div id="coord-p" class="text-slate-100 font-semibold">(0.71, 0.00, 0.00)</div>
+                    </div>
+                    <div class="bg-slate-900/80 rounded-lg px-2.5 py-1.5 border border-amber-500/20">
+                        <div class="text-amber-400 text-[11px]">Площина ℝ² (X, Y):</div>
+                        <div id="coord-p-prime" class="text-slate-100 font-semibold">(0.71, 0.00)</div>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-400 pt-0.5 px-1">
+                        <span>‖P'‖ = <span id="norm-p-prime" class="text-emerald-300">0.71</span></span>
+                        <span>1 - z = <span id="denom-val" class="text-rose-300">1.00</span></span>
+                    </div>
+                </div>
+
+                <!-- Warning Banner when approaching North Pole N -->
+                <div id="pole-warning" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-200 text-xs font-medium backdrop-blur-md shadow-lg transition-opacity">
+                    ⚠ Точка P наближається до N (z → 1⁻) ⟹ ‖P'‖ → ∞!
+                </div>
+
+                <!-- Three.js Container -->
+                <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+                <!-- Bottom Hint Bar -->
+                <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-slate-400 pointer-events-none">
+                    <span class="bg-slate-950/70 px-2.5 py-1 rounded-md border border-slate-800">
+                        🖱️ ЛКМ: обертання • Коліщатко: масштаб • ПКМ: зсув
+                    </span>
+                    <span id="mode-badge" class="bg-indigo-950/80 text-indigo-300 px-2.5 py-1 rounded-md border border-indigo-500/30 font-medium">
+                        Режим: Окрема точка P
+                    </span>
+                </div>
+            </div>
+
+            <!-- Interactive Parameter Controls Panel -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                        Інтерактивне керування об'єктами на сфері S²
+                    </h2>
+                    
+                    <!-- Geometric Preset Modes -->
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="setGeomMode('point')" id="mode-point" class="mode-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-sky-500/25 text-sky-200 border border-sky-500/50 transition">
+                            Точка P
+                        </button>
+                        <button onclick="setGeomMode('neighborhood')" id="mode-neighborhood" class="mode-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+                            ε-окіл (Неперервність)
+                        </button>
+                        <button onclick="setGeomMode('circle-n')" id="mode-circle-n" class="mode-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+                            Коло через N → Пряма
+                        </button>
+                        <button onclick="setGeomMode('circle-no-n')" id="mode-circle-no-n" class="mode-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+                            Коло без N → Коло
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sliders Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Polar angle theta (latitude control) -->
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 space-y-2">
+                        <div class="flex justify-between items-center text-xs">
+                            <label for="slider-theta" class="text-slate-300 font-medium">
+                                Полярний кут θ (від полюса N)
+                            </label>
+                            <span id="val-theta" class="font-mono text-sky-400 font-semibold">75°</span>
+                        </div>
+                        <input type="range" id="slider-theta" min="6" max="180" step="0.5" value="75" class="w-full">
+                        <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                            <span>6° (біля N, z≈1)</span>
+                            <span>90° (екватор)</span>
+                            <span>180° (південь S)</span>
+                        </div>
+                    </div>
+
+                    <!-- Azimuthal angle phi (longitude control) -->
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800/80 space-y-2">
+                        <div class="flex justify-between items-center text-xs">
+                            <label for="slider-phi" class="text-slate-300 font-medium">
+                                Азимутальний кут φ (довгота)
+                            </label>
+                            <span id="val-phi" class="font-mono text-amber-400 font-semibold">35°</span>
+                        </div>
+                        <input type="range" id="slider-phi" min="0" max="360" step="1" value="35" class="w-full">
+                        <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                            <span>0°</span>
+                            <span>180°</span>
+                            <span>360°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contextual Dynamic Explanation for Current Mode -->
+                <div id="mode-description" class="bg-indigo-950/30 border border-indigo-500/25 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+                    <strong class="text-indigo-300">Підказка:</strong> Змінюйте кут $\theta$ до малих значень ($6^\circ$), щоб побачити, як точка $P$ наближається до північного полюса $N$, а її образ $P'$ прямує у нескінченність на площині $\mathbb{R}^2$.
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Step-by-Step Mathematical Proof Panel (5 cols on lg) -->
+        <div class="lg:col-span-5 flex flex-col glass-panel rounded-2xl overflow-hidden border border-slate-800/90 shadow-2xl shadow-black/40">
+            
+            <!-- Proof Header & Theorem Statement -->
+            <div class="p-4 sm:p-5 bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border-b border-slate-800">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Теорема (Гомеоморфізм)</span>
+                    <span class="text-xs text-slate-400 font-mono">Топологія • О. А. Пришляк</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    Одинична сфера з виколотою точкою $S^2 \setminus \{N\}$, наділена індукованою топологією з $\mathbb{R}^3$, є <strong>гомеоморфною</strong> евклідовій площині $\mathbb{R}^2$:
+                    $$f : S^2 \setminus \{N\} \xrightarrow{\;\cong\;} \mathbb{R}^2$$
+                </p>
+            </div>
+
+            <!-- 4 Interactive Proof Step Tabs -->
+            <div class="grid grid-cols-4 border-b border-slate-800 bg-slate-950/60 p-1.5 gap-1">
+                <button onclick="selectProofStep(1)" id="step-btn-1" class="step-tab py-2 px-2 rounded-lg text-xs font-semibold transition text-center bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                    1. Відображення $f$
+                </button>
+                <button onclick="selectProofStep(2)" id="step-btn-2" class="step-tab py-2 px-2 rounded-lg text-xs font-medium transition text-center text-slate-400 hover:text-slate-200 hover:bg-slate-800/60">
+                    2. Обернене $f^{-1}$
+                </button>
+                <button onclick="selectProofStep(3)" id="step-btn-3" class="step-tab py-2 px-2 rounded-lg text-xs font-medium transition text-center text-slate-400 hover:text-slate-200 hover:bg-slate-800/60">
+                    3. Неперервність
+                </button>
+                <button onclick="selectProofStep(4)" id="step-btn-4" class="step-tab py-2 px-2 rounded-lg text-xs font-medium transition text-center text-slate-400 hover:text-slate-200 hover:bg-slate-800/60">
+                    4. Компактифікація
+                </button>
+            </div>
+
+            <!-- Scrollable Proof Step Content -->
+            <div id="proof-content" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed max-h-[640px]">
+                
+                <!-- STEP 1 -->
+                <div id="proof-step-1" class="proof-section space-y-3.5">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center justify-center text-xs font-mono">1</span>
+                        Побудова прямого відображення $f : S^2 \setminus \{N\} \to \mathbb{R}^2$
+                    </h3>
+                    <p>
+                        Розглянемо одиничну сферу $S^2 = \{(x, y, z) \in \mathbb{R}^3 \mid x^2 + y^2 + z^2 = 1\}$ та її північний полюс $N = (0, 0, 1)$. Ототожнимо площину $\mathbb{R}^2$ з екваторіальною площиною $z = 0$ у $\mathbb{R}^3$.
+                    </p>
+                    <p>
+                        Для довільної точки $P(x, y, z) \in S^2 \setminus \{N\}$ проведемо промінь із полюса $N$ через точку $P$. Оскільки $z \neq 1$, цей промінь не паралельний площині $z = 0$ і перетинає її в єдиній точці $P'(X, Y, 0)$.
+                    </p>
+                    <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5">
+                        <div class="text-xs text-sky-400 font-semibold mb-1">Умова колінеарності векторів $\overrightarrow{NP'}$ та $\overrightarrow{NP}$:</div>
+                        $$\overrightarrow{NP'} = t \cdot \overrightarrow{NP} \iff (X, Y, -1) = t(x, y, z - 1), \quad t > 0$$
+                        З третьої координати знаходимо параметр $t = \dfrac{1}{1 - z} > 0$, звідки отримуємо формулу відображення:
+                        $$f(x, y, z) = \left( \frac{x}{1 - z}, \; \frac{y}{1 - z} \right)$$
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/25 text-emerald-200 text-xs">
+                        <strong>Коректність:</strong> Оскільки $P \neq N$, маємо $z < 1$, тому знаменник $1 - z > 0$ ніколи не перетворюється на нуль. Відображення $f$ визначене всюди на $S^2 \setminus \{N\}$.
+                    </div>
+                </div>
+
+                <!-- STEP 2 -->
+                <div id="proof-step-2" class="proof-section hidden space-y-3.5">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center justify-center text-xs font-mono">2</span>
+                        Існування оберненого відображення $f^{-1} : \mathbb{R}^2 \to S^2 \setminus \{N\}$
+                    </h3>
+                    <p>
+                        Доведемо, що $f$ є <strong>бієкцією</strong>, побудувавши явну формулу для оберненого відображення $f^{-1}(X, Y) = (x, y, z)$.
+                    </p>
+                    <p>
+                        Із формул $x = X(1 - z)$ та $y = Y(1 - z)$ підставимо вирази у рівняння сфери $x^2 + y^2 + z^2 = 1$:
+                    </p>
+                    <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5">
+                        $$(X^2 + Y^2)(1 - z)^2 + z^2 = 1 \iff (X^2 + Y^2)(1 - z)^2 = (1 - z)(1 + z)$$
+                        Оскільки шукаємо точку $P \neq N$, то $1 - z \neq 0$, і ми можемо скоротити обидві частини на $(1 - z)$:
+                        $$(X^2 + Y^2)(1 - z) = 1 + z \implies z = \frac{X^2 + Y^2 - 1}{X^2 + Y^2 + 1}$$
+                    </div>
+                    <p>Підставляючи $1 - z = \dfrac{2}{X^2 + Y^2 + 1}$, отримуємо обернене відображення:</p>
+                    <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3.5">
+                        $$f^{-1}(X, Y) = \left( \frac{2X}{X^2 + Y^2 + 1}, \; \frac{2Y}{X^2 + Y^2 + 1}, \; \frac{X^2 + Y^2 - 1}{X^2 + Y^2 + 1} \right)$$
+                    </div>
+                    <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-500/25 text-sky-200 text-xs">
+                        <strong>Перевірка образу:</strong> Легко перевірити, що $x^2 + y^2 + z^2 = 1$ і завжди $z = 1 - \frac{2}{X^2+Y^2+1} < 1$, отже $f^{-1}(X, Y) \in S^2 \setminus \{N\}$, а композиції $f \circ f^{-1} = \mathrm{id}_{\mathbb{R}^2}$ та $f^{-1} \circ f = \mathrm{id}_{S^2 \setminus \{N\}}$.
+                    </div>
+                </div>
+
+                <!-- STEP 3 -->
+                <div id="proof-step-3" class="proof-section hidden space-y-3.5">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-xs font-mono">3</span>
+                        Доведення неперервності $f$ та $f^{-1}$
+                    </h3>
+                    <p>
+                        Щоб бієкція $f$ була <strong>гомеоморфізмом</strong>, необхідно і достатньо, щоб обидва відображення $f$ та $f^{-1}$ були неперервними у відповідних топологіях.
+                    </p>
+                    <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 space-y-2">
+                        <div>
+                            <strong class="text-sky-300">1. Неперервність $f$:</strong> Розглянемо відображення $\tilde{f}(x, y, z) = \left(\frac{x}{1-z}, \frac{y}{1-z}\right)$ на відкритій півпросторовій області $U = \{(x,y,z) \in \mathbb{R}^3 \mid z < 1\}$. Його координатні функції є раціональними функціями зі знаменником $1 - z > 0$, тому $\tilde{f}$ неперервне на $U$. Звуження $f = \tilde{f}|_{S^2 \setminus \{N\}}$ також є неперервним в індукованій топології.
+                        </div>
+                        <div class="pt-2 border-t border-slate-800">
+                            <strong class="text-amber-300">2. Неперервність $f^{-1}$:</strong> Кожна з трьох координатних функцій відображення $f^{-1}(X, Y)$ є часткою многочленів зі знаменником $X^2 + Y^2 + 1 \ge 1 > 0$. Отже, $f^{-1} : \mathbb{R}^2 \to \mathbb{R}^3$ неперервне, а оскільки його образ лежить у $S^2 \setminus \{N\}$, воно неперервне і як відображення в підпростір $S^2 \setminus \{N\}$.
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-indigo-200 text-xs flex items-center justify-between gap-2">
+                        <span>Перевірте на 3D-сцені: довільний малий $\varepsilon$-окіл точки $P$ переходить у відкритий окіл точки $P'$.</span>
+                        <button onclick="setGeomMode('neighborhood')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-500 text-white font-semibold hover:bg-indigo-400 transition">
+                            Показати ε-окіл
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 4 -->
+                <div id="proof-step-4" class="proof-section hidden space-y-3.5">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 flex items-center justify-center text-xs font-mono">4</span>
+                        Одноточкова компактифікація та геометричні властивості
+                    </h3>
+                    <p>
+                        Оскільки $S^2$ — компактний гаусдорфів простір, а $S^2 \setminus \{N\} \cong \mathbb{R}^2$, сфера $S^2$ є <strong>одноточковою компактифікацією Александрова</strong> площини $\mathbb{R}^2$:
+                        $$\mathbb{R}^2 \cup \{\infty\} \cong S^2, \quad \text{де } N \leftrightarrow \infty$$
+                    </p>
+                    <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 space-y-2">
+                        <div class="text-xs font-semibold text-purple-300">Фундаментальна геометрична властивість:</div>
+                        <p class="text-xs">
+                            Будь-яке коло на сфері $S^2$ є перетином сфери площиною $Ax + By + Cz + D = 0$. Після підстановки $f^{-1}(X,Y)$ отримуємо рівняння в $\mathbb{R}^2$:
+                            $$(C + D)(X^2 + Y^2) + 2AX + 2BY + (D - C) = 0$$
+                        </p>
+                        <ul class="list-disc list-inside text-xs space-y-1 text-slate-300">
+                            <li>Якщо коло <strong>проходить через $N(0,0,1)$</strong>, то $C + D = 0$, і рівняння стає лінійним: $AX + BY - C = 0$ — <strong>пряма на площині $\mathbb{R}^2$</strong>!</li>
+                            <li>Якщо коло <strong>не проходить через $N$</strong>, то $C + D \neq 0$, і ми отримуємо <strong>коло в $\mathbb{R}^2$</strong>.</li>
+                        </ul>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="setGeomMode('circle-n')" class="flex-1 py-2 px-3 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-200 text-xs font-semibold hover:bg-purple-500/30 transition">
+                            Коло через N → Пряма
+                        </button>
+                        <button onclick="setGeomMode('circle-no-n')" class="flex-1 py-2 px-3 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-200 text-xs font-semibold hover:bg-sky-500/30 transition">
+                            Коло без N → Коло
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Bottom Navigation Controls for Proof Steps -->
+            <div class="p-3.5 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between">
+                <button onclick="prevProofStep()" id="btn-prev-step" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition">
+                    ← Попередній крок
+                </button>
+                <span id="step-indicator" class="text-xs font-mono text-slate-400">Крок 1 з 4</span>
+                <button onclick="nextProofStep()" id="btn-next-step" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 hover:bg-sky-400 transition">
+                    Наступний крок →
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Info Modal -->
+    <div id="info-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel max-w-lg w-full rounded-2xl p-6 space-y-4 border border-slate-700 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white">Про візуалізацію та керування</h3>
+                <button onclick="toggleInfoModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-300 space-y-2.5 leading-relaxed">
+                <p>
+                    Цей інтерактивний застосунок візуалізує доведення того, що стереографічна проєкція $f : S^2 \setminus \{N\} \to \mathbb{R}^2$ є гомеоморфізмом.
+                </p>
+                <ul class="list-disc list-inside space-y-1.5 text-slate-300">
+                    <li><strong>Обертання 3D-сцени:</strong> затисніть ліву кнопку миші (або один палець на сенсорному екрані).</li>
+                    <li><strong>Масштабування:</strong> прокручуйте коліщатко миші або зводьте/розводьте два пальці.</li>
+                    <li><strong>Повзунки $\theta$ та $\varphi$:</strong> переміщують точку $P$ по сфері $S^2$ у сферичних координатах $x = \sin\theta\cos\varphi$, $y = \sin\theta\sin\varphi$, $z = \cos\theta$.</li>
+                    <li><strong>Режими фігур:</strong> демонструють збереження відкритих околів (неперервність) та відображення кіл у прямі або кола (конформність і компактифікація).</li>
+                </ul>
+            </div>
+            <div class="pt-2 flex justify-end">
+                <button onclick="toggleInfoModal()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold hover:bg-sky-400 transition">
+                    Зрозуміло
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATE & MATHEMATICAL DEFINITIONS
+        // ==========================================
+        const state = {
+            thetaDeg: 75,     // Polar angle from North Pole N (0 = North Pole, 180 = South Pole)
+            phiDeg: 35,       // Azimuthal angle in XY plane
+            geomMode: 'point', // 'point' | 'neighborhood' | 'circle-n' | 'circle-no-n'
+            currentStep: 1
+        };
+
+        // Note on coordinate mapping between Math (X, Y, Z) and Three.js (x, y, z):
+        // Math: X (right), Y (depth), Z (up, North Pole at Z = +1)
+        // Three.js: x = Math.X, y = Math.Z, z = -Math.Y
+        function mathToThree(mx, my, mz) {
+            return new THREE.Vector3(mx, mz, -my);
+        }
+
+        // Compute point P on unit sphere S^2 from spherical angles (theta from +Z, phi from +X)
+        function getSpherePoint(thetaRad, phiRad) {
+            const x = Math.sin(thetaRad) * Math.cos(phiRad);
+            const y = Math.sin(thetaRad) * Math.sin(phiRad);
+            const z = Math.cos(thetaRad);
+            return { x, y, z };
+        }
+
+        // Stereographic projection f(x, y, z) = (x / (1 - z), y / (1 - z))
+        function stereographicForward(p) {
+            const denom = Math.max(1 - p.z, 1e-4);
+            return {
+                X: p.x / denom,
+                Y: p.y / denom,
+                denom: denom
+            };
+        }
+
+        // Inverse stereographic projection f^-1(X, Y)
+        function stereographicInverse(X, Y) {
+            const r2 = X * X + Y * Y;
+            return {
+                x: (2 * X) / (r2 + 1),
+                y: (2 * Y) / (r2 + 1),
+                z: (r2 - 1) / (r2 + 1)
+            };
+        }
+
+        // ==========================================
+        // 2. THREE.JS SCENE SETUP
+        // ==========================================
+        let scene, camera, renderer, controls;
+        let pointPMesh, pointPPrimeMesh, northPoleMesh, rayLine, dropLine;
+        let overlayGroup; // Holds dynamic curves/neighborhoods on sphere & plane
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            camera.position.set(3.4, 2.3, 3.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 1.8;
+            controls.maxDistance = 18;
+            controls.target.set(0, 0.15, 0);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+            dirLight.position.set(5, 8, 5);
+            scene.add(dirLight);
+
+            const backLight = new THREE.DirectionalLight(0x818cf8, 0.45);
+            backLight.position.set(-5, -4, -5);
+            scene.add(backLight);
+
+            // 1. Equatorial Plane R^2 (Three.js Y = 0)
+            const planeSize = 14;
+            const gridHelper = new THREE.GridHelper(planeSize, 14, 0x334155, 0x1e293b);
+            scene.add(gridHelper);
+
+            const planeGeo = new THREE.PlaneGeometry(planeSize, planeSize);
+            const planeMat = new THREE.MeshBasicMaterial({
+                color: 0x0f172a,
+                transparent: true,
+                opacity: 0.55,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const planeMesh = new THREE.Mesh(planeGeo, planeMat);
+            planeMesh.rotation.x = -Math.PI / 2;
+            scene.add(planeMesh);
+
+            // Coordinate Axes in R^2
+            const xAxisMat = new THREE.LineBasicMaterial({ color: 0x64748b });
+            const xAxisGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-7, 0.002, 0),
+                new THREE.Vector3(7, 0.002, 0)
+            ]);
+            scene.add(new THREE.Line(xAxisGeo, xAxisMat));
+
+            const yAxisGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 0.002, -7),
+                new THREE.Vector3(0, 0.002, 7)
+            ]);
+            scene.add(new THREE.Line(yAxisGeo, xAxisMat));
+
+            // 2. Unit Sphere S^2
+            const sphereGeo = new THREE.SphereGeometry(1, 48, 36);
+            const sphereMat = new THREE.MeshPhysicalMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.14,
+                roughness: 0.2,
+                metalness: 0.1,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
+            scene.add(sphereMesh);
+
+            // Subtle Wireframe Latitude/Longitude lines on S^2
+            const wireGeo = new THREE.WireframeGeometry(new THREE.SphereGeometry(1.001, 24, 16));
+            const wireMat = new THREE.LineBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.13
+            });
+            scene.add(new THREE.LineSegments(wireGeo, wireMat));
+
+            // Equator Circle Highlight (z = 0)
+            const eqPoints = [];
+            for (let i = 0; i <= 128; i++) {
+                const a = (i / 128) * Math.PI * 2;
+                eqPoints.push(mathToThree(Math.cos(a), Math.sin(a), 0));
+            }
+            const eqGeo = new THREE.BufferGeometry().setFromPoints(eqPoints);
+            const eqMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.55 });
+            scene.add(new THREE.Line(eqGeo, eqMat));
+
+            // 3. North Pole N(0, 0, 1) - Highlighted in Coral/Rose
+            const nGeo = new THREE.SphereGeometry(0.055, 24, 24);
+            const nMat = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e,
+                emissive: 0xe11d48,
+                emissiveIntensity: 0.7
+            });
+            northPoleMesh = new THREE.Mesh(nGeo, nMat);
+            northPoleMesh.position.copy(mathToThree(0, 0, 1));
+            scene.add(northPoleMesh);
+
+            // Ring around N to emphasize it is punctured (S^2 \ {N})
+            const ringGeo = new THREE.RingGeometry(0.075, 0.095, 32);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide });
+            const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.position.copy(mathToThree(0, 0, 1.005));
+            ringMesh.rotation.x = -Math.PI / 2;
+            scene.add(ringMesh);
+
+            // 4. Interactive Point P on S^2
+            const pGeo = new THREE.SphereGeometry(0.05, 24, 24);
+            const pMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.8
+            });
+            pointPMesh = new THREE.Mesh(pGeo, pMat);
+            scene.add(pointPMesh);
+
+            // 5. Projected Point P' on R^2
+            const pPrimeGeo = new THREE.SphereGeometry(0.052, 24, 24);
+            const pPrimeMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.8
+            });
+            pointPPrimeMesh = new THREE.Mesh(pPrimeGeo, pPrimeMat);
+            scene.add(pointPPrimeMesh);
+
+            // 6. Projection Ray from N through P to P'
+            const rayMat = new THREE.LineBasicMaterial({ color: 0x34d399, linewidth: 2 });
+            const rayGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 1, 0),
+                new THREE.Vector3(1, 0, 0)
+            ]);
+            rayLine = new THREE.Line(rayGeo, rayMat);
+            scene.add(rayLine);
+
+            // Dashed vertical helper line from P to equatorial plane
+            const dropMat = new THREE.LineDashedMaterial({
+                color: 0x94a3b8,
+                dashSize: 0.06,
+                gapSize: 0.04,
+                transparent: true,
+                opacity: 0.45
+            });
+            const dropGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(),
+                new THREE.Vector3()
+            ]);
+            dropLine = new THREE.Line(dropGeo, dropMat);
+            scene.add(dropLine);
+
+            // 7. Group for Geometric Modes (Circles, Neighborhoods)
+            overlayGroup = new THREE.Group();
+            scene.add(overlayGroup);
+
+            window.addEventListener('resize', onWindowResize);
+            updateVisualization();
+            animate();
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // ==========================================
+        // 3. UPDATE VISUALIZATION & GEOMETRIC MODES
+        // ==========================================
+        function clearOverlayGroup() {
+            while (overlayGroup.children.length > 0) {
+                const child = overlayGroup.children[0];
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) child.material.dispose();
+                overlayGroup.remove(child);
+            }
+        }
+
+        function updateVisualization() {
+            const thetaRad = THREE.MathUtils.degToRad(state.thetaDeg);
+            const phiRad = THREE.MathUtils.degToRad(state.phiDeg);
+
+            // Calculate P and P'
+            const p = getSpherePoint(thetaRad, phiRad);
+            const pPrime = stereographicForward(p);
+
+            const posN = mathToThree(0, 0, 1);
+            const posP = mathToThree(p.x, p.y, p.z);
+            const posPPrime = mathToThree(pPrime.X, pPrime.Y, 0);
+
+            pointPMesh.position.copy(posP);
+            pointPPrimeMesh.position.copy(posPPrime);
+
+            // Ray line: if P is in southern hemisphere (z < 0), P' lies between N and P;
+            // if P is in northern hemisphere (z > 0), P lies between N and P'.
+            const rayFarPoint = p.z < 0 ? posP : posPPrime;
+            rayLine.geometry.setFromPoints([posN, rayFarPoint]);
+
+            // Vertical drop from P to (x, y, 0)
+            dropLine.geometry.setFromPoints([posP, mathToThree(p.x, p.y, 0)]);
+            dropLine.computeLineDistances();
+
+            // Update HUD Coordinates
+            document.getElementById('coord-p').textContent = `(${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})`;
+            document.getElementById('coord-p-prime').textContent = `(${pPrime.X.toFixed(2)}, ${pPrime.Y.toFixed(2)})`;
+            
+            const norm = Math.hypot(pPrime.X, pPrime.Y);
+            document.getElementById('norm-p-prime').textContent = norm.toFixed(2);
+            document.getElementById('denom-val').textContent = pPrime.denom.toFixed(2);
+
+            // Show warning banner when close to North Pole
+            const warningEl = document.getElementById('pole-warning');
+            if (state.thetaDeg <= 18) {
+                warningEl.classList.remove('hidden');
+            } else {
+                warningEl.classList.add('hidden');
+            }
+
+            // Update Geometric Overlays
+            clearOverlayGroup();
+
+            if (state.geomMode === 'neighborhood') {
+                renderNeighborhoodMode(thetaRad, phiRad);
+            } else if (state.geomMode === 'circle-n') {
+                renderCircleThroughNorthPole(phiRad);
+            } else if (state.geomMode === 'circle-no-n') {
+                renderCircleNotThroughNorthPole(thetaRad);
+            }
+        }
+
+        // Mode 2: Open epsilon-disk around P -> open neighborhood around P'
+        function renderNeighborhoodMode(thetaRad, phiRad) {
+            const epsAngle = 0.18; // Angular radius on S^2
+            const segments = 96;
+            const spherePts = [];
+            const planePts = [];
+
+            // Construct orthonormal basis tangent to S^2 at P
+            const p = getSpherePoint(thetaRad, phiRad);
+            const normal = new THREE.Vector3(p.x, p.y, p.z);
+            const upRef = Math.abs(p.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+            const tangent1 = new THREE.Vector3().crossVectors(upRef, normal).normalize();
+            const tangent2 = new THREE.Vector3().crossVectors(normal, tangent1).normalize();
+
+            for (let i = 0; i <= segments; i++) {
+                const alpha = (i / segments) * Math.PI * 2;
+                const dir = new THREE.Vector3()
+                    .addScaledVector(tangent1, Math.cos(alpha))
+                    .addScaledVector(tangent2, Math.sin(alpha));
+
+                const qVec = new THREE.Vector3()
+                    .addScaledVector(normal, Math.cos(epsAngle))
+                    .addScaledVector(dir, Math.sin(epsAngle))
+                    .normalize();
+
+                // Avoid singularity right at N
+                if (qVec.z > 0.992) qVec.z = 0.992;
+
+                const q = { x: qVec.x, y: qVec.y, z: qVec.z };
+                const qPrime = stereographicForward(q);
+
+                // Clamp visual projection radius for readability
+                const r = Math.hypot(qPrime.X, qPrime.Y);
+                const scale = r > 8.5 ? 8.5 / r : 1;
+
+                spherePts.push(mathToThree(q.x, q.y, q.z));
+                planePts.push(mathToThree(qPrime.X * scale, qPrime.Y * scale, 0.006));
+            }
+
+            const sGeo = new THREE.BufferGeometry().setFromPoints(spherePts);
+            const sMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
+            overlayGroup.add(new THREE.Line(sGeo, sMat));
+
+            const pGeo = new THREE.BufferGeometry().setFromPoints(planePts);
+            const pMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, linewidth: 2 });
+            overlayGroup.add(new THREE.Line(pGeo, pMat));
+
+            // Add subtle projection rays along the boundary
+            for (let i = 0; i < segments; i += 16) {
+                const rayG = new THREE.BufferGeometry().setFromPoints([
+                    mathToThree(0, 0, 1),
+                    planePts[i]
+                ]);
+                const rayM = new THREE.LineBasicMaterial({
+                    color: 0x818cf8,
+                    transparent: true,
+                    opacity: 0.25
+                });
+                overlayGroup.add(new THREE.Line(rayG, rayM));
+            }
+        }
+
+        // Mode 3: Circle passing through North Pole N -> Straight Line in R^2
+        function renderCircleThroughNorthPole(phiRad) {
+            // A great circle passing through N(0,0,1) in azimuthal direction phiRad:
+            // C(t) = (sin(t)*cos(phi), sin(t)*sin(phi), cos(t)) for t in (0, 2*pi)
+            const segments = 160;
+            const spherePts = [];
+            const planePts = [];
+
+            for (let i = 1; i < segments; i++) {
+                const t = (i / segments) * Math.PI * 2;
+                // Skip tiny neighborhood around t = 0 and t = 2*pi (which is N)
+                if (t < 0.14 || t > Math.PI * 2 - 0.14) continue;
+
+                const q = {
+                    x: Math.sin(t) * Math.cos(phiRad),
+                    y: Math.sin(t) * Math.sin(phiRad),
+                    z: Math.cos(t)
+                };
+                const qPrime = stereographicForward(q);
+                if (Math.hypot(qPrime.X, qPrime.Y) <= 7.0) {
+                    planePts.push(mathToThree(qPrime.X, qPrime.Y, 0.008));
+                }
+                spherePts.push(mathToThree(q.x, q.y, q.z));
+            }
+
+            // Close visual circle on sphere
+            spherePts.push(mathToThree(0, 0, 1));
+
+            const sGeo = new THREE.BufferGeometry().setFromPoints(spherePts);
+            const sMat = new THREE.LineBasicMaterial({ color: 0xc084fc });
+            overlayGroup.add(new THREE.Line(sGeo, sMat));
+
+            if (planePts.length > 1) {
+                const pGeo = new THREE.BufferGeometry().setFromPoints(planePts);
+                const pMat = new THREE.LineBasicMaterial({ color: 0xf43f5e });
+                overlayGroup.add(new THREE.Line(pGeo, pMat));
+            }
+        }
+
+        // Mode 4: Circle NOT passing through N (latitude circle z = cos(theta)) -> Circle in R^2
+        function renderCircleNotThroughNorthPole(thetaRad) {
+            const segments = 128;
+            const spherePts = [];
+            const planePts = [];
+            const z0 = Math.cos(thetaRad);
+            const rSphere = Math.sin(thetaRad);
+
+            for (let i = 0; i <= segments; i++) {
+                const a = (i / segments) * Math.PI * 2;
+                const q = {
+                    x: rSphere * Math.cos(a),
+                    y: rSphere * Math.sin(a),
+                    z: z0
+                };
+                const qPrime = stereographicForward(q);
+                const r = Math.hypot(qPrime.X, qPrime.Y);
+                const scale = r > 7.5 ? 7.5 / r : 1;
+
+                spherePts.push(mathToThree(q.x, q.y, q.z));
+                planePts.push(mathToThree(qPrime.X * scale, qPrime.Y * scale, 0.008));
+            }
+
+            const sGeo = new THREE.BufferGeometry().setFromPoints(spherePts);
+            const sMat = new THREE.LineBasicMaterial({ color: 0x38bdf8 });
+            overlayGroup.add(new THREE.Line(sGeo, sMat));
+
+            const pGeo = new THREE.BufferGeometry().setFromPoints(planePts);
+            const pMat = new THREE.LineBasicMaterial({ color: 0xfbbf24 });
+            overlayGroup.add(new THREE.Line(pGeo, pMat));
+        }
+
+        // ==========================================
+        // 4. UI CONTROLS & INTERACTION HANDLERS
+        // ==========================================
+        const sliderTheta = document.getElementById('slider-theta');
+        const sliderPhi = document.getElementById('slider-phi');
+
+        sliderTheta.addEventListener('input', (e) => {
+            state.thetaDeg = parseFloat(e.target.value);
+            document.getElementById('val-theta').textContent = `${state.thetaDeg.toFixed(0)}°`;
+            updateVisualization();
+        });
+
+        sliderPhi.addEventListener('input', (e) => {
+            state.phiDeg = parseFloat(e.target.value);
+            document.getElementById('val-phi').textContent = `${state.phiDeg.toFixed(0)}°`;
+            updateVisualization();
+        });
+
+        function setGeomMode(mode) {
+            state.geomMode = mode;
+
+            // Update button active styles
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.className = 'mode-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
+            });
+            const activeBtn = document.getElementById(`mode-${mode}`);
+            if (activeBtn) {
+                activeBtn.className = 'mode-btn px-2.5 py-1 text-xs font-medium rounded-lg bg-sky-500/25 text-sky-200 border border-sky-500/50 transition';
+            }
+
+            // Update badge and description
+            const badge = document.getElementById('mode-badge');
+            const desc = document.getElementById('mode-description');
+
+            const descriptions = {
+                'point': {
+                    badge: 'Режим: Окрема точка P',
+                    html: '<strong class="text-indigo-300">Підказка:</strong> Змінюйте кут $\\theta$ до малих значень ($6^\\circ$), щоб побачити, як точка $P$ наближається до північного полюса $N$, а її образ $P\'$ прямує у нескінченність на площині $\\mathbb{R}^2$.'
+                },
+                'neighborhood': {
+                    badge: 'Режим: Відкритий ε-окіл',
+                    html: '<strong class="text-sky-300">Неперервність $f$ та $f^{-1}$:</strong> Відкритий диск (окіл) навколо точки $P$ на сфері бієктивно відображається на відкриту область навколо $P\'$ у площині $\\mathbb{R}^2$ без розривів і склеювань.'
+                },
+                'circle-n': {
+                    badge: 'Режим: Коло через N → Пряма',
+                    html: '<strong class="text-purple-300">Коло через полюс $N$:</strong> Меридіан (коло, що проходить через виколотий полюс $N$) розгортається у нескінченну пряму на площині $\\mathbb{R}^2$. Саме точка $N$ «замикає» пряму в коло при компактифікації.'
+                },
+                'circle-no-n': {
+                    badge: 'Режим: Паралель → Коло в ℝ²',
+                    html: '<strong class="text-amber-300">Коло, що не містить $N$:</strong> Будь-яке коло на сфері, відмежоване від $N$ (наприклад, паралель $\\theta = \\mathrm{const}$), переходить у коло на площині $\\mathbb{R}^2$ радіуса $R = \\frac{\\sin\\theta}{1 - \\cos\\theta}$.'
+                }
+            };
+
+            badge.textContent = descriptions[mode].badge;
+            desc.innerHTML = descriptions[mode].html;
+
+            // Re-render KaTeX inside description
+            if (window.renderMathInElement) {
+                renderMathInElement(desc, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ]
+                });
+            }
+
+            updateVisualization();
+        }
+
+        function setCameraView(preset) {
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                btn.className = 'cam-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700/70 transition hover:bg-slate-700';
+            });
+            const active = document.getElementById(`cam-${preset}`);
+            if (active) {
+                active.className = 'cam-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 transition hover:bg-sky-500/30';
+            }
+
+            if (preset === '3d') {
+                camera.position.set(3.4, 2.3, 3.6);
+                controls.target.set(0, 0.15, 0);
+            } else if (preset === 'side') {
+                // Side cross-section view to see collinearity of N, P, P'
+                const phiRad = THREE.MathUtils.degToRad(state.phiDeg);
+                const perpX = -Math.sin(phiRad) * 4.5;
+                const perpZ = -Math.cos(phiRad) * 4.5;
+                camera.position.set(perpX, 0.4, perpZ);
+                controls.target.set(0, 0.2, 0);
+            } else if (preset === 'top') {
+                camera.position.set(0, 6.2, 0.01);
+                controls.target.set(0, 0, 0);
+            }
+            controls.update();
+        }
+
+        function selectProofStep(step) {
+            state.currentStep = step;
+
+            // Update tab styles
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`step-btn-${i}`);
+                const sec = document.getElementById(`proof-step-${i}`);
+                if (i === step) {
+                    btn.className = 'step-tab py-2 px-2 rounded-lg text-xs font-semibold transition text-center bg-sky-500/20 text-sky-300 border border-sky-500/40';
+                    sec.classList.remove('hidden');
+                } else {
+                    btn.className = 'step-tab py-2 px-2 rounded-lg text-xs font-medium transition text-center text-slate-400 hover:text-slate-200 hover:bg-slate-800/60';
+                    sec.classList.add('hidden');
+                }
+            }
+
+            document.getElementById('step-indicator').textContent = `Крок ${step} з 4`;
+            document.getElementById('btn-prev-step').disabled = (step === 1);
+            document.getElementById('btn-next-step').textContent = (step === 4) ? 'Завершено ✓' : 'Наступний крок →';
+
+            // Sync 3D visualization mode with proof step for pedagogical clarity
+            if (step === 1 || step === 2) {
+                setGeomMode('point');
+            } else if (step === 3) {
+                setGeomMode('neighborhood');
+            } else if (step === 4) {
+                setGeomMode('circle-n');
+            }
+        }
+
+        function prevProofStep() {
+            if (state.currentStep > 1) selectProofStep(state.currentStep - 1);
+        }
+
+        function nextProofStep() {
+            if (state.currentStep < 4) selectProofStep(state.currentStep + 1);
+        }
+
+        function toggleInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // 5. INITIALIZATION ON WINDOW LOAD
+        // ==========================================
+        window.onload = function () {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+            initThree();
+        };
+    </script>
+</body>
+</html>
