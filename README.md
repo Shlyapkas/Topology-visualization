@@ -7,3 +7,5 @@
 Як відкрити / запустити:Відкрити файл stereographic_projection.html у будь-якому сучасному браузері (Chrome, Edge, Safari, Firefox) або перейти за онлайн-посиланням.
 
 https://topology-visualization.vercel.app
+
+Я проти розміщення свого проєкту.
